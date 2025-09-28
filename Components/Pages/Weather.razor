@@ -1,0 +1,59 @@
+﻿@page "/weather"
+@attribute [StreamRendering]
+@using BlazorApp.Components.Models
+@using BlazorApp.Components.Services
+@using Microsoft.AspNetCore.Components
+@using System.Globalization;
+@inject IWeatherForecastService WeatherForecastService
+<PageTitle>Weather</PageTitle>
+
+@if (forecast == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <MudSelect TValue="string" ValueChanged="@(EventCallback.Factory.Create<string>(this, OnSelectionChanged))" Label="Select forecast city" Placeholder="Please Select" AdornmentIcon="@Icons.Material.Filled.Air" AdornmentColor="Color.Primary">
+        <MudSelectItem Value="@("Madison, WI")">Madison</MudSelectItem>
+        <MudSelectItem Value="@("Seattle")">Seattle</MudSelectItem>
+        <MudSelectItem Value="@("San Francisco")">San Francisco</MudSelectItem>
+        <MudSelectItem Value="@("New York")">New York</MudSelectItem>
+        <MudSelectItem Value="@("London")">London</MudSelectItem>
+        <MudSelectItem Value="@("Paris")">Paris</MudSelectItem>
+    </MudSelect>
+    <div class="d-flex mud-width-full align-center mt-8">
+        <MudText Typo="Typo.subtitle1" Class="mr-2">Selected value: </MudText>
+        <MudChip T="string">@(selectedCity ?? "Select city for forecast")</MudChip>
+    </div>
+    <h1>Weather for @forecast.City</h1>
+    <MudTable Items="@forecast.Forecasts" Hover="true" Breakpoint="Breakpoint.Sm" >
+        <HeaderContent>
+            <MudTh>Date</MudTh>
+            <MudTh>C</MudTh>
+            <MudTh>F</MudTh>
+            <MudTh>Summary</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Date">@context.Date.ToShortDateString()</MudTd>
+            <MudTd DataLabel="C">@context.TemperatureC</MudTd>
+            <MudTd DataLabel="F">@context.TemperatureF</MudTd>
+            <MudTd DataLabel="Summay">@context.Summary</MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    private string? selectedCity = "Madison, WI";
+    private WeatherForecast? forecast;
+
+    protected override async Task OnInitializedAsync()
+    {
+        forecast = (await WeatherForecastService.LoadForecastAsync(city: selectedCity));
+    }
+    private async Task OnSelectionChanged(string city)
+    {
+        selectedCity = city;
+        forecast = (await WeatherForecastService.LoadForecastAsync(city));
+        StateHasChanged();
+    }
+}
