@@ -10,14 +10,20 @@ namespace BlazorApp.Components.Services
     public class WeatherForecastService : IWeatherForecastService
     {
         private readonly HttpClient _httpClient;
+        private readonly IConfiguration _config;
 
-        public WeatherForecastService(HttpClient httpClient)
+        public WeatherForecastService(HttpClient httpClient, IConfiguration config)
         {
             _httpClient = httpClient;
+            _config = config;
         }
         public async Task<WeatherForecast> LoadForecastAsync(string city)
         {
-            var cityLocation = await _httpClient.GetAsync($"https://maps.googleapis.com/maps/api/geocode/json?address={city}&key=AIzaSyAxrr9z3xCFQF0EnawxOCQO7pxosZ1mjAE");
+            var locationApiBaseUrl = _config["locationApiBaseUrl"];
+            var locationApiKey = _config["locationApiKey"];
+            var weatherApiBaseUrl = _config["weatherApiBaseUrl"];
+            var weatherApiKey = _config["weatherApiKey"];
+            var cityLocation = await _httpClient.GetAsync($"{locationApiBaseUrl}?address={city}&key={locationApiKey}");
             cityLocation.EnsureSuccessStatusCode();
             string cityLocationResponseBody = await cityLocation.Content.ReadAsStringAsync();
             JObject cityLocationJson = JObject.Parse(cityLocationResponseBody);
@@ -33,7 +39,7 @@ namespace BlazorApp.Components.Services
             var formattedName = (string)cityLocationResults[0]["formatted_address"];
             var lat = (string)cityLocationResults[0]["geometry"]["location"]["lat"];
             var lng = (string)cityLocationResults[0]["geometry"]["location"]["lng"];
-            var localForecast = await _httpClient.GetAsync($"https://weather.googleapis.com/v1/forecast/days:lookup?key=AIzaSyAxrr9z3xCFQF0EnawxOCQO7pxosZ1mjAE&location.latitude={lat}&location.longitude={lng}&days=4");
+            var localForecast = await _httpClient.GetAsync($"{weatherApiBaseUrl}?key={weatherApiKey}&location.latitude={lat}&location.longitude={lng}&days=4");
             localForecast.EnsureSuccessStatusCode();
             string responseBody = await localForecast.Content.ReadAsStringAsync();
             JObject json = JObject.Parse(responseBody);
